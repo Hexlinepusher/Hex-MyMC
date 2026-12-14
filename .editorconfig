@@ -1,0 +1,39 @@
+# @/.editorconfig - 确保不同编辑器写入一致的格式，避免协作产生格式噪音
+# - ./.gitattributes
+
+root = true
+
+# ========== 默认规则 ========== #
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# ========== 文本例外 ========== #
+# ---- Markdown ---- #
+[*.{md,mdx}]
+# 双空格换行语法需要保留行尾空白
+trim_trailing_whitespace = false
+max_line_length = off
+# ---- 许可证文本 ---- #
+[LICENSE]
+max_line_length = off
+# ---- 补丁文件 ---- #
+[*.{patch,diff}]
+# 保留补丁中的原始空白
+trim_trailing_whitespace = false
+max_line_length = off
+# ---- 生成锁文件 ---- #
+[*.lock]
+max_line_length = off
+
+# ========== 缩进与换行例外 ========== #
+# ---- Makefile ---- #
+[{Makefile,*.mk}]
+indent_style = tab
+# ---- Windows批处理 ---- #
+[*.{bat,cmd}]
+end_of_line = crlf
