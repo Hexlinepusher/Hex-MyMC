@@ -30,6 +30,8 @@
 *.mp4 binary
 *.webm binary
 # ---- 压缩包 ---- #
+*.jar binary
+*.nbt binary
 *.zip binary
 *.tar binary
 *.gz binary

@@ -1,0 +1,43 @@
+name: 验证新视野核心模组
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
+        with:
+          validate-wrappers: true
+
+      - name: 重新生成数据
+        run: bash ./gradlew --console=plain runData
+
+      - name: 核对生成资源是否随源码更新
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- src/generated/resources)
+          if [ -n "$changes" ]; then
+            printf '%s\n' "$changes"
+            echo "::error::请运行 runData 并检查生成资源的变化。"
+            exit 1
+          fi
+
+      - name: 编译并验证成品与服务端加载
+        run: bash ./gradlew --console=plain build runGameTestServer

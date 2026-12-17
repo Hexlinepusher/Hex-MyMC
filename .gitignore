@@ -45,6 +45,17 @@ tmp/
 temp/
 
 # ========== 技术栈相关 ========== #
+# ---- Gradle 和 NeoForge ---- #
+/.gradle/
+/run/
+/.run/
+/bin/
+/.classpath
+/.project
+/.settings/
+*.iml
+*.ipr
+*.iws
 # ---- 依赖目录 ---- #
 node_modules/
 vendor/

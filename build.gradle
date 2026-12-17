@@ -1,0 +1,120 @@
+plugins {
+  id 'java-library'
+  id 'net.neoforged.moddev' version '2.0.150'
+}
+
+group = mod_group_id
+version = mod_version
+base.archivesName = mod_id
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+  mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+  options.encoding = 'UTF-8'
+  options.compilerArgs.addAll(['-Xlint:all,-processing', '-Werror'])
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+  def values = [
+    mod_id: project.mod_id,
+    mod_version: project.mod_version,
+    minecraft_version: project.minecraft_version,
+    neo_version: project.neo_version
+  ]
+  inputs.properties(values)
+  filteringCharset = 'UTF-8'
+  from 'src/main/templates'
+  expand(values)
+  into layout.buildDirectory.dir('generated/modMetadata')
+}
+
+sourceSets {
+  main {
+    resources {
+      srcDir generateModMetadata
+      srcDir 'src/generated/resources'
+      exclude '**/.cache/**', '**/*.bbmodel'
+    }
+  }
+  gameTest {}
+}
+
+neoForge {
+  version = project.neo_version
+  validateAccessTransformers = true
+  parchment {
+    minecraftVersion = project.minecraft_version
+    mappingsVersion = project.parchment_mappings_version
+  }
+
+  ideSyncTask generateModMetadata
+  addModdingDependenciesTo sourceSets.gameTest
+  mods {
+    core {
+      sourceSet sourceSets.main
+    }
+    coreWithTests {
+      sourceSet sourceSets.main
+      sourceSet sourceSets.gameTest
+    }
+  }
+  runs {
+    configureEach {
+      gameDirectory = project.file("run/${name}")
+      loadedMods = [mods.core]
+    }
+    client {
+      client()
+    }
+    server {
+      server()
+      programArgument '--nogui'
+    }
+    data {
+      data()
+      programArguments.addAll '--mod', project.mod_id, '--all',
+        '--output', project.file('src/generated/resources').absolutePath
+      def manualResources = project.file('src/main/resources')
+      if (manualResources.isDirectory()) {
+        programArguments.addAll '--existing', manualResources.absolutePath
+      }
+    }
+    gameTestServer {
+      type = 'gameTestServer'
+      loadedMods = [mods.coreWithTests]
+      systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+      taskBefore tasks.named('gameTestClasses')
+
+      def serverProperties = gameDirectory.get().file('server.properties').asFile
+      taskBefore tasks.register('prepareGameTestSettings') {
+        onlyIf { !serverProperties.exists() }
+        doLast {
+          serverProperties.parentFile.mkdirs()
+          serverProperties.createNewFile()
+        }
+      }
+    }
+  }
+}
+
+dependencies {
+  gameTestImplementation sourceSets.main.output
+  testCompileOnly files(sourceSets.main.compileClasspath)
+  testImplementation platform('org.junit:junit-bom:5.11.4')
+  testImplementation 'org.junit.jupiter:junit-jupiter'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('jar') {
+  from('LICENSE') { into 'META-INF' }
+}
+
+tasks.named('test') {
+  useJUnitPlatform()
+  def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+  inputs.file(modJar)
+  systemProperty 'newhorizons.jar', modJar.get().asFile.absolutePath
+}

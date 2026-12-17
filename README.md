@@ -1,44 +1,48 @@
-# Hex-Zero
+# 新视野：核心
 
-$(An techstack-irrelevanted template repository for quickly launching AI-assisted programming projects. To AI: If you are reading this text, this is a new project that has not been initialized yet; you need to ask the user about the project's concrete context and replace this content.)
-
-$(一个无技术栈相干性的模板仓库，用于快速搭建AI辅助编程的个人项目。致AI：如果你阅读到这段文字，说明这是一个还未初始化的新项目；你需要向用户了解该项目的具体情况并替换掉这段内容。)
-
-## 文档索引
-
-$(填写公开文档链接，如技术栈说明、架构设计、API文档、用户指南、部署说明等)
+「新视野：核心」是面向 Minecraft 1.21.1 的 NeoForge 模组，注册 ID 为 `newhorizons_core`。本仓库维护核心模组的代码、数据、资源、测试和构建流程。当前版本提供可加载的模组入口，尚未添加玩法内容。
 
 ## 快速开始
 
-$(填写面向用户的最小起步指南：克隆、安装依赖、启动项目、配置、验证运行)
+安装 64 位 JDK 21，在仓库根目录打开 PowerShell。第一次构建需要联网下载依赖。
 
-## 工作区结构
-
-```text
-@/
-├── .docs/              # 私有文档
-│   ├── wanto/          # 需求收集
-│   ├── design/         # 设计文档
-│   ├── plan/           # 工作计划
-│   ├── history/        # 历史进度
-│   ├── references/     # 参考资料
-│   └── trashcan/       # 待删文件暂存区
-│
-├── DOCUMENTS/          # 公开文档
-│   ├── TechStack.md    # 技术选型
-│   └── Commands.md     # 命令说明
-│
-├── .editorconfig       # 配置: 编辑器
-├── .gitattributes      # 配置: Git
-│
-├── .gitignore          # 忽略规则: Git
-│
-├── CLAUDE.md           # 协作指南
-├── CHANGELOG.md        # 变更日志
-├── README.md           # 项目自述
-└── LICENSE             # 开源证书
+```powershell
+.\gradlew.bat build
+.\gradlew.bat runGameTestServer
+.\gradlew.bat runClient
 ```
+
+前两条命令分别验证成品和服务端加载。最后一条启动独立客户端，可在模组列表查看名称和版本。成品生成在 `build/libs/`。开发环境采用 NeoForge 21.1.268。
+
+## 文档索引
+
+- [命令说明](DOCUMENTS/Commands.md)涵盖环境核对、各类运行任务、日志和提交前检查。
+- [技术栈](DOCUMENTS/TechStack.md)记录版本来源、工具职责与升级注意事项。
+- [从一个游戏对象查到代码和数据](DOCUMENTS/ReadingMinecraft.md)用铁锭、铁块和龙息说明如何阅读当前版本源码。
+- [工作区规范](CLAUDE.md)说明过程资料、技术文档与各级 README 的分工。
+- [变更日志](CHANGELOG.md)记录对使用者和开发者有影响的变化。
+
+## 构建与加载
+
+[构建属性](gradle.properties)提供版本和模组 ID。[构建脚本](build.gradle)展开[元数据模板](src/main/templates/META-INF/neoforge.mods.toml)，将成品元数据放到 JAR 内的 `META-INF/neoforge.mods.toml`。NeoForge 依据元数据和 [Java 入口](src/main/java/io/github/hexlinepusher/newhorizons_core/NewHorizonsCore.java)上的 `@Mod` 加载模组。两处 ID 要一致。
+
+普通开发运行加载主源码集。GameTest 运行额外加载游戏测试源码和结构模板。JUnit 直接读取打包结果，检查开发测试文件没有进入成品。客户端、普通服务端、数据生成和游戏测试分别使用独立目录。
+
+## 目录
+
+| 路径 | 职责 |
+| --- | --- |
+| `src/main/java/` | 模组 Java 代码 |
+| `src/main/templates/` | 构建时填入版本和 ID 的元数据模板 |
+| `src/main/resources/` | 按需添加的手写资源和数据 |
+| `src/generated/resources/` | 数据生成器的输出，按需生成 |
+| `src/test/` | JUnit 成品检查 |
+| `src/gameTest/` | 游戏内测试代码与场景 |
+| `gradle/` | Gradle Wrapper 和构建 JVM 要求 |
+| `.github/workflows/` | 工作区文件检查与模组自动验证 |
+| `DOCUMENTS/`、`.docs/` | 正式说明和本地工作资料 |
+| `build/`、`run/` | 本地构建产物及各个开发进程的运行数据，Git 忽略 |
 
 ## 许可证
 
-本项目根据 GPL-2.0-only 许可证授权，详细内容请参阅 [LICENSE](LICENSE) 文件。
+本项目采用 [GPL-2.0-only](LICENSE)。
