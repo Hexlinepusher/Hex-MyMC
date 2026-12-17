@@ -1,0 +1,53 @@
+{
+  "junit": [
+    {
+      "scenario": "archive",
+      "class": "io.github.hexlinepusher.newhorizons_core.ModArchiveTest",
+      "name": "packagesTheCoreWithoutDevelopmentFiles()",
+      "source": "io.github.hexlinepusher.newhorizons_core.ModArchiveTest.packagesTheCoreWithoutDevelopmentFiles"
+    },
+    {
+      "scenario": "quality",
+      "class": "io.github.hexlinepusher.newhorizons_core.ArchitectureTest",
+      "name": "keepsCommonCodeLoadable()",
+      "source": "io.github.hexlinepusher.newhorizons_core.ArchitectureTest.keepsCommonCodeLoadable"
+    },
+    {
+      "scenario": "quality",
+      "class": "io.github.hexlinepusher.newhorizons_core.ArchitectureTest",
+      "name": "verifiesDirectionAndReportsCycles()",
+      "source": "io.github.hexlinepusher.newhorizons_core.ArchitectureTest.verifiesDirectionAndReportsCycles"
+    },
+    {
+      "scenario": "quality",
+      "class": "io.github.hexlinepusher.newhorizons_core.ArchiveRegressionTest",
+      "name": "rejectsBrokenArchives()",
+      "source": "io.github.hexlinepusher.newhorizons_core.ArchiveRegressionTest.rejectsBrokenArchives"
+    }
+  ],
+  "development": [
+    {
+      "scenario": "development",
+      "class": "newhorizons_core:core_loading_test",
+      "name": "loadscoreonserver",
+      "source": "io.github.hexlinepusher.newhorizons_core.gametest.CoreLoadingGameTest#loadsCoreOnServer",
+      "requiredInGame": true
+    }
+  ],
+  "probe": [
+    {
+      "scenario": "probe",
+      "class": "acceptance_probe:probe_room",
+      "name": "loadscandidate",
+      "source": "io.github.hexlinepusher.acceptance_probe.AcceptanceProbe#loadsCandidate",
+      "requiredInGame": true
+    },
+    {
+      "scenario": "paper",
+      "class": "acceptance_probe:probe_room",
+      "name": "craftspaper",
+      "source": "io.github.hexlinepusher.acceptance_probe.AcceptanceProbe#craftsPaper",
+      "requiredInGame": true
+    }
+  ]
+}

@@ -67,6 +67,15 @@ build/
 out/
 target/
 obj/
+# ---- 源码与资源路径可以使用这些目录名 ---- #
+!**/src/**/logs/
+!**/src/**/build/
+!**/src/**/target/
+!**/src/**/out/
+!**/src/**/vendor/
+# ---- 独立验收工程的本地输出 ---- #
+/tools/acceptance/probe/.gradle/
+/tools/acceptance/probe/run/
 # ---- 框架缓存 ---- #
 .next/
 .nuxt/

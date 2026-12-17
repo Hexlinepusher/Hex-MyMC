@@ -1,0 +1,12 @@
+dependencies {
+  if (!project.hasProperty('omitMath')) {
+    implementation 'org.apache.commons:commons-math3:3.6.1'
+  }
+}
+
+tasks.register('runCalculation', JavaExec) {
+  classpath = sourceSets.main.runtimeClasspath
+  def variant = project.hasProperty('direct') ? 'DirectCalculation' : 'DynamicCalculation'
+  mainClass = project.mod_group_id + '.' + variant
+  args 'org.apache.commons.math3.util.FastMath'
+}

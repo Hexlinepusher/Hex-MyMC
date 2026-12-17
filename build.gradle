@@ -1,5 +1,7 @@
 plugins {
   id 'java-library'
+  id 'pmd'
+  id 'com.diffplug.spotless' version '8.4.0'
   id 'net.neoforged.moddev' version '2.0.150'
 }
 
@@ -39,7 +41,10 @@ sourceSets {
       exclude '**/.cache/**', '**/*.bbmodel'
     }
   }
-  gameTest {}
+  dataGen {}
+  gameTest {
+    java.srcDir 'tools/acceptance/shared/java'
+  }
 }
 
 neoForge {
@@ -51,10 +56,15 @@ neoForge {
   }
 
   ideSyncTask generateModMetadata
+  addModdingDependenciesTo sourceSets.dataGen
   addModdingDependenciesTo sourceSets.gameTest
   mods {
     core {
       sourceSet sourceSets.main
+    }
+    coreWithData {
+      sourceSet sourceSets.main
+      sourceSet sourceSets.dataGen
     }
     coreWithTests {
       sourceSet sourceSets.main
@@ -75,6 +85,8 @@ neoForge {
     }
     data {
       data()
+      loadedMods = [mods.coreWithData]
+      taskBefore tasks.named('dataGenClasses')
       programArguments.addAll '--mod', project.mod_id, '--all',
         '--output', project.file('src/generated/resources').absolutePath
       def manualResources = project.file('src/main/resources')
@@ -101,20 +113,16 @@ neoForge {
 }
 
 dependencies {
+  dataGenImplementation sourceSets.main.output
   gameTestImplementation sourceSets.main.output
-  testCompileOnly files(sourceSets.main.compileClasspath)
+  testCompileOnly files(sourceSets.main.compileClasspath.filter {
+    it.name.startsWith('neoforge-') || it.name.startsWith('loader-') || it.name.startsWith('mergetool-')
+  })
   testImplementation platform('org.junit:junit-bom:5.11.4')
   testImplementation 'org.junit.jupiter:junit-jupiter'
+  testImplementation 'com.electronwill.night-config:toml:3.8.3'
+  testImplementation 'com.tngtech.archunit:archunit:1.4.1'
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-tasks.named('jar') {
-  from('LICENSE') { into 'META-INF' }
-}
-
-tasks.named('test') {
-  useJUnitPlatform()
-  def modJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
-  inputs.file(modJar)
-  systemProperty 'newhorizons.jar', modJar.get().asFile.absolutePath
-}
+apply from: 'gradle/quality.gradle'

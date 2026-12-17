@@ -1,0 +1,114 @@
+spotless {
+  java {
+    target 'src/main/java/**/*.java', 'src/dataGen/java/**/*.java', 'src/test/java/**/*.java', 'src/gameTest/java/**/*.java',
+      'tools/acceptance/shared/java/**/*.java', 'tools/acceptance/tests/fixtures/**/*.java',
+      'tools/acceptance/probe/src/main/java/**/*.java', 'tools/diagnostics/**/*.java'
+    lineEndings = 'UNIX'
+    googleJavaFormat('1.28.0')
+  }
+}
+
+pmd {
+  toolVersion = '7.17.0'
+  ruleSets = [
+    'category/java/errorprone.xml/BrokenNullCheck',
+    'category/java/errorprone.xml/EqualsNull'
+  ]
+  sourceSets = [project.sourceSets.main, project.sourceSets.test, project.sourceSets.gameTest, project.sourceSets.dataGen]
+}
+
+tasks.named('processResources') {
+  duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
+def archive = tasks.named('jar', Jar) {
+  duplicatesStrategy = DuplicatesStrategy.FAIL
+  from('LICENSE') { into 'META-INF' }
+}.flatMap { it.archiveFile }
+
+def generatedFiles = fileTree('src/generated/resources') {
+  exclude '**/.cache/**', '**/*.bbmodel'
+}
+def expected = [
+  id: project.mod_id,
+  version: project.mod_version,
+  name: '新视野：核心',
+  entry: project.mod_group_id.replace('.', '/') + '/NewHorizonsCore.class'
+]
+def outputsByOrigin = [
+  main: sourceSets.main.output,
+  test: sourceSets.test.output,
+  gameTest: sourceSets.gameTest.output,
+  dataGen: sourceSets.dataGen.output,
+  generated: generatedFiles
+]
+def licenseFile = file('LICENSE')
+def indexFile = layout.buildDirectory.file('verification/archive.tsv')
+def writeIndex = tasks.register('writeArchiveIndex') {
+  inputs.properties(expected)
+  outputsByOrigin.each { origin, files ->
+    inputs.files(files).withPropertyName(origin).withPathSensitivity(PathSensitivity.RELATIVE)
+  }
+  inputs.file(licenseFile)
+  outputs.file(indexFile)
+  doLast {
+    def entries = []
+    def digest = { File input ->
+      def sha = java.security.MessageDigest.getInstance('SHA-256')
+      input.withInputStream { stream ->
+        byte[] buffer = new byte[65536]
+        for (int count = stream.read(buffer); count >= 0; count = stream.read(buffer)) {
+          sha.update(buffer, 0, count)
+        }
+      }
+      return sha.digest().encodeHex().toString()
+    }
+    expected.each { key, value -> entries << "mod\t$key\t$value".toString() }
+    outputsByOrigin.each { origin, files ->
+      files.asFileTree.visit { file ->
+        if (!file.directory) {
+          entries << "${origin}\t${file.relativePath.pathString}\t${digest(file.file)}".toString()
+        }
+      }
+    }
+    entries << "main\tMETA-INF/LICENSE\t${digest(licenseFile)}".toString()
+    indexFile.get().asFile.setText(entries.sort().join('\n') + '\n', 'UTF-8')
+  }
+}
+
+tasks.named('test', Test) {
+  useJUnitPlatform()
+  dependsOn writeIndex
+  inputs.file(archive)
+  inputs.file(indexFile)
+  inputs.properties(expected)
+  outputsByOrigin.each { origin, files ->
+    inputs.files(files).withPropertyName(origin).withPathSensitivity(PathSensitivity.RELATIVE)
+  }
+  systemProperty 'newhorizons.jar', archive.get().asFile.absolutePath
+  systemProperty 'newhorizons.index', indexFile.get().asFile.absolutePath
+  systemProperty 'newhorizons.classes', sourceSets.main.output.classesDirs.asPath
+}
+
+tasks.register('verifyArchive', Test) {
+  group = 'verification'
+  description = '按原构建清单检查已有 JAR，缺少清单时仅做包内检查。'
+  useJUnitPlatform()
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
+  if (providers.gradleProperty('fullCandidate').getOrElse('false') != 'true') {
+    filter { includeTestsMatching '*.ModArchiveTest' }
+  }
+  systemProperty 'newhorizons.classes', sourceSets.main.output.classesDirs.asPath
+  def candidate = providers.gradleProperty('candidateJar')
+  def manifest = providers.gradleProperty('candidateIndex')
+  inputs.file(candidate)
+  if (manifest.isPresent()) {
+    inputs.file(manifest)
+    systemProperty 'newhorizons.index', file(manifest.get()).absolutePath
+  }
+  if (candidate.isPresent()) {
+    systemProperty 'newhorizons.jar', file(candidate.get()).absolutePath
+  }
+  systemProperty 'newhorizons.external', 'true'
+}

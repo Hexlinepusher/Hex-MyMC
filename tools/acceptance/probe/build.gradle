@@ -1,0 +1,43 @@
+plugins {
+  id 'java-library'
+  id 'net.neoforged.moddev' version '2.0.150'
+}
+
+group = 'io.github.hexlinepusher'
+version = '0.1.0'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+repositories { mavenCentral() }
+sourceSets.main.java.srcDir '../shared/java'
+
+tasks.withType(JavaCompile).configureEach {
+  options.encoding = 'UTF-8'
+  options.compilerArgs.addAll(['-Xlint:all,-processing', '-Werror'])
+}
+
+def versions = new Properties()
+file('../../../gradle.properties').withReader('UTF-8') { versions.load(it) }
+def hash = providers.gradleProperty('candidateHash').getOrElse('missing')
+def candidateVersion = providers.gradleProperty('candidateVersion').getOrElse('missing')
+def paper = providers.gradleProperty('paper').getOrElse('false')
+
+neoForge {
+  version = versions.neo_version
+  parchment {
+    minecraftVersion = versions.minecraft_version
+    mappingsVersion = versions.parchment_mappings_version
+  }
+  mods {
+    acceptanceProbe { sourceSet sourceSets.main }
+  }
+  runs {
+    gameTestServer {
+      type = 'gameTestServer'
+      loadedMods = [mods.acceptanceProbe]
+      gameDirectory = project.file('run/gameTestServer')
+      systemProperty 'neoforge.enabledGameTestNamespaces', 'acceptance_probe'
+      systemProperty 'probe.hash', hash
+      systemProperty 'probe.version', candidateVersion
+      systemProperty 'probe.paper', paper
+    }
+  }
+}

@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="GPL-2.0-only"
+[[mods]]
+modId="acceptance_probe"
+version="0.1.0"
+displayName="新视野成品验收"
+description="用于独立加载指定的候选文件。"
