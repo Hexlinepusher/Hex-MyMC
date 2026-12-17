@@ -42,9 +42,7 @@ sourceSets {
     }
   }
   dataGen {}
-  gameTest {
-    java.srcDir 'tools/acceptance/shared/java'
-  }
+  gameTest {}
 }
 
 neoForge {
@@ -85,6 +83,7 @@ neoForge {
     }
     data {
       data()
+      systemProperty 'stderr.encoding', 'UTF-8'
       loadedMods = [mods.coreWithData]
       taskBefore tasks.named('dataGenClasses')
       programArguments.addAll '--mod', project.mod_id, '--all',
@@ -115,9 +114,9 @@ neoForge {
 dependencies {
   dataGenImplementation sourceSets.main.output
   gameTestImplementation sourceSets.main.output
-  testCompileOnly files(sourceSets.main.compileClasspath.filter {
-    it.name.startsWith('neoforge-') || it.name.startsWith('loader-') || it.name.startsWith('mergetool-')
-  })
+  testCompileOnly sourceSets.main.compileClasspath.filter { dependency ->
+    dependency.name.startsWith('loader-') || dependency.name.startsWith('mergetool-')
+  }
   testImplementation platform('org.junit:junit-bom:5.11.4')
   testImplementation 'org.junit.jupiter:junit-jupiter'
   testImplementation 'com.electronwill.night-config:toml:3.8.3'

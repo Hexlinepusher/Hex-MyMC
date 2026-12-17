@@ -1,34 +1,37 @@
-# 开发环境与版本依据
+# 技术栈
 
-「新视野：核心」以 [NeoForge 1.21.1 官方示例的固定快照](https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle/tree/6440947d1b46d8eab8a29258ab3be4d3bbf43caf) 为起点。版本以仓库配置为准，更新时对照上游变化，按[验证步骤](Commands.md)复测。升级 NeoForge 时，同步核对独立验收工程、安装器指纹、运行参数、日志格式和两端实际版本。
+## 游戏与模组框架
 
-| 组件 | 项目版本 | 用途及配置 |
-| --- | --- | --- |
-| Minecraft | 1.21.1 | [构建属性](../gradle.properties)指定精确游戏版本 |
-| NeoForge | 21.1.268 | 编译与调试固定此版本，[加载声明](../src/main/templates/META-INF/neoforge.mods.toml)要求至少此版本 |
-| JDK | 64 位 Java 21 | [构建进程](../gradle/gradle-daemon-jvm.properties)与[Java 工具链](../build.gradle)均指定 21 |
-| Gradle | 9.2.1 | [Wrapper](../gradle/wrapper/gradle-wrapper.properties)负责下载和校验，无须单独安装 Gradle |
-| ModDevGradle | 2.0.150 | [构建脚本](../build.gradle)生成开发依赖，创建调试、测试和数据生成任务 |
-| Parchment | 2024.11.17 | 为 Minecraft 1.21.1 的开发源码补充参数名称和文档 |
-| Foojay Resolver | 1.0.0 | [工程设置](../settings.gradle)配置 Java 工具链解析 |
-| JUnit Jupiter | 5.11.4 | [成品测试](../src/test/java/io/github/hexlinepusher/newhorizons_core/ModArchiveTest.java)直接检查构建出的 JAR |
-| Spotless / google-java-format | 8.4.0 / 1.28.0 | [检查与整理](../gradle/quality.gradle)统一手写 Java 的格式与换行 |
-| PMD | 7.17.0 | 检查 `BrokenNullCheck` 和 `EqualsNull` |
-| NightConfig TOML / ArchUnit | 3.8.3 / 1.4.1 | [测试依赖](../build.gradle)解析模组声明并检查已约定的类引用 |
-| PowerShell | Windows 上的 7.4 及以上 | [本机验收](../tools/acceptance/README.md)、[诊断](../tools/diagnostics/README.md)和[外部分析](../tools/mod-analysis/README.md)入口 |
-| Git / GitHub CLI | 本机工具 | Git 用于留存构建输入和差异，已登录的 `gh` 仅在查询工作流时需要 |
-| Dependency Analysis / JFR | 3.12.0 / JDK 21 自带 | 在诊断副本中按需运行，不参与普通构建 |
+本项目基于 Minecraft 1.21.1 和 [NeoForge 21.1.268](https://docs.neoforged.net/docs/1.21.1/gettingstarted/) 开发。模组版本取自 `mod_version`。尚未发布的变动记在[变更日志](../CHANGELOG.md)的 `Unreleased` 下，发布时归入对应版本。
 
-## Java 的三个使用位置
+[构建属性](../gradle.properties)指定开发和测试使用的版本。[模组声明](../src/main/templates/META-INF/neoforge.mods.toml)限定 Minecraft 版本为 1.21.1，要求 NeoForge 21.1.268 或更高版本。升级 NeoForge 时，一并核对[独立联机环境](Commands.md#独立联机)中两端的版本。
 
-1. Wrapper 由当前终端找到的 Java 启动。`--version` 中的 `Launcher JVM` 代表这一层。
-2. Gradle 按工程的 `toolchainVersion=21` 选择运行构建的 JVM。机器上应安装能被发现的完整 JDK 21。IDE 导入项目时使用 Gradle Wrapper，并将 Gradle JVM 设为 21。
-3. 编译器、测试和游戏运行任务由工程指定的 Java 工具链提供。在运行目录的 `logs/latest.log` 中核对实际加载的 Java、Minecraft 和 NeoForge 版本。
+## 开发语言与运行环境
 
-参见 [NeoForge 环境要求](https://docs.neoforged.net/docs/1.21.1/gettingstarted/)、[Gradle 构建 JVM](https://docs.gradle.org/current/userguide/gradle_daemon.html#sec:daemon_jvm_criteria) 和 [Java 工具链](https://docs.gradle.org/current/userguide/toolchains.html)。
+模组使用 Java 21 编写。开发环境使用 64 位 JDK 21。
 
-## 维护版本
+[构建进程](../gradle/gradle-daemon-jvm.properties)和[Java 工具链](../build.gradle)均指定 Java 21。前者运行 Gradle，后者为编译、测试和游戏运行提供 JDK。
 
-- 修改 Minecraft 版本时一并核对 NeoForge、Parchment、资源目录和数据格式。开发源码可从 [ModDevGradle](https://github.com/neoforged/ModDevGradle) 生成的依赖中查阅。
-- 升级 Gradle 时核对 [Wrapper 文档](https://docs.gradle.org/current/userguide/gradle_wrapper.html)和[官方校验值](https://gradle.org/release-checksums/)。发行包 SHA-256 和 Wrapper JAR 的 SHA-256 对应两个文件。
-- 模组版本来自 `mod_version`。开发快照可独立构建，正式发布前要重新确认模组版本、目标运行环境及许可证。
+## 构建工具
+
+- [Gradle 9.2.1](../gradle/wrapper/gradle-wrapper.properties) 由项目自带的 Wrapper 启动，负责编译、检查和打包。
+- [ModDevGradle 2.0.150](../build.gradle) 准备 Minecraft 和 NeoForge 的开发依赖、源码和运行配置。
+- [Parchment 2024.11.17](../gradle.properties) 为 Minecraft 1.21.1 的开发源码补充参数名和文档。
+- [Foojay Resolver 1.0.0](../settings.gradle) 在本机缺少匹配的 Java 工具链时，供 Gradle 查找可下载的 JDK。
+
+## 开发时工具
+
+- Git 用于版本管理。生成资源随对应的源码一同维护。
+- [命令说明](Commands.md)中的示例使用 PowerShell。
+- 分析外部模组时，可用 Vineflower 反编译 JAR，用 JDK 自带的 `javap` 查看字节码。详见[外部模组分析](../tools/mod-analysis/README.md)。
+
+## 测试与检查
+
+[代码检查配置](../gradle/quality.gradle)和[测试依赖](../build.gradle)随工程维护。
+
+- Spotless 8.4.0 调用 google-java-format 1.28.0 检查和整理 Java 代码格式。
+- PMD 7.17.0 检查 `BrokenNullCheck` 和 `EqualsNull` 两类空值判断错误。
+- JUnit Jupiter 5.11.4 运行本地测试。ArchUnit 1.4.1 分析类引用，NightConfig TOML 3.8.3 解析成品中的模组声明。
+- [GameTest](https://docs.neoforged.net/docs/1.21.1/misc/gametest/) 在 Minecraft 测试服务器中运行游戏内测试。
+
+[GitHub Actions](../.github/workflows/verify-mod.yml) 在推送到 `main`、提交拉取请求或手动触发时，核对生成资源，构建模组并运行 GameTest。

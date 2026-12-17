@@ -1,47 +1,55 @@
 # 从一个游戏对象查到代码和数据
 
-下面的例子按 Minecraft 1.21.1、NeoForge 21.1.268 核对。先按[命令说明](Commands.md)执行本地构建，在 IDE 的外部依赖中按完整类名搜索。搜索路径时可以直接打开项目内 `build/moddev/artifacts/` 下的两个归档。
+查一个对象，先确定它属于哪张注册表。查一种行为，从触发这个行为的地方开始。
 
-| 归档 | 用来查什么 |
-| --- | --- |
-| `neoforge-21.1.268-sources.jar` | 与开发环境匹配的 Minecraft 和 NeoForge Java 源码 |
-| `neoforge-21.1.268-client-extra-aka-minecraft-resources.jar` | 原版的 `assets/` 和 `data/` 文件 |
+## 源码与资源
 
-这些归档由本地开发构建生成。持续集成可以走较快的二进制处理流程，调试源码时用本地构建。
+在 IDE 里按类名搜索 Minecraft 和 NeoForge 的源码，也可以在[本地构建](Commands.md#构建)后，打开 `build/moddev/artifacts/` 下的两个归档。
+
+- `neoforge-21.1.268-sources.jar` 包含当前开发环境使用的 Java 源码。
+- `neoforge-21.1.268-client-extra-aka-minecraft-resources.jar` 包含原版的 `assets/` 和 `data/`。
+
+以下例子使用 Minecraft 1.21.1。
 
 ## 铁锭和铁块
 
-**先确定正在查的注册表。** 同一个 `minecraft:iron_block` 出现在方块、物品和配方中，各自的查找位置不同。
+### 铁锭的定义和图标
 
-| 想知道什么 | 从哪里开始 | 下一步 |
-| --- | --- | --- |
-| 铁锭由哪段代码创建 | `net.minecraft.world.item.Items.IRON_INGOT` | 沿 `registerItem` 查看对象怎样进入 `BuiltInRegistries.ITEM` |
-| 铁块可以放置的原因 | `net.minecraft.world.item.Items.IRON_BLOCK` | 沿 `registerBlock` 查看 `BlockItem` 引用的 `Blocks.IRON_BLOCK`，再查 `BlockItem.place` |
-| 九个铁锭合成铁块 | `data/minecraft/recipe/iron_block.json` | 核对输入物品、形状和结果，再查 `RecipeManager.apply` |
-| 铁锭的图标 | `assets/minecraft/models/item/iron_ingot.json` | 沿 `layer0` 追到 `assets/minecraft/textures/item/iron_ingot.png` |
+在 `net.minecraft.world.item.Items` 中搜索 `IRON_INGOT`，找到创建 `Item` 的代码。沿 `registerItem` 的重载往下读，可以看到它以 `minecraft:iron_ingot` 为名登记到 `BuiltInRegistries.ITEM`。
 
-`Items` 展示原版的创建过程。写模组时可从 [NeoForge 注册表指南](https://docs.neoforged.net/docs/1.21.1/concepts/registries/)的 `DeferredRegister` 开始。其 `register(IEventBus)` 在模组事件总线上监听注册事件，`addEntries` 在对应的 `RegisterEvent` 中提交定义。追查注册问题时，把声明、事件触发和第一次读取分开检查。
+要找铁锭的图标，打开 `assets/minecraft/models/item/iron_ingot.json`。模型的 `textures.layer0` 指向 `minecraft:item/iron_ingot`，对应的文件是 `assets/minecraft/textures/item/iron_ingot.png`。
+
+### 铁块的放置和合成
+
+`minecraft:iron_block` 同时是方块 ID、物品 ID 和配方 ID。要查铁块如何放置，从物品入手。要查它如何合成，从配方入手。
+
+- 铁块的方块定义在 `net.minecraft.world.level.block.Blocks.IRON_BLOCK`，注册表为 `BuiltInRegistries.BLOCK`。
+- `Items.IRON_BLOCK` 调用 `registerBlock(Blocks.IRON_BLOCK)`，创建指向该方块的 `BlockItem`，登记到物品注册表。继续读 `BlockItem.place`，可以看到放置时如何确定方块状态、写入世界。
+- `data/minecraft/recipe/iron_block.json` 中的 `key` 将 `#` 对应到铁锭，`pattern` 排出三行三列，`result` 指定产出一个铁块。`RecipeManager.apply` 负责解析配方，`getRecipeFor` 按配方类型和实际输入查找匹配项。
+
+### 在模组中追查注册
+
+使用 [`DeferredRegister`](https://docs.neoforged.net/docs/1.21.1/concepts/registries/) 的模组通常把声明和实际注册分开。先找到注册名和创建对象的代码，再查 `DeferredRegister.register(IEventBus)` 在哪里接入模组事件总线。收到对应注册表的 `RegisterEvent` 时，`addEntries` 提交注册项。
+
+如果读取对象时注册尚未完成，沿调用处反查第一次取值的时机。项目内的写法见[命名与注册](../src/README.md#命名与注册)。
 
 ## 龙息
 
-沿游戏里发生的动作追踪，可以找到名称完全不同的实现。
+从“拿玻璃瓶收集龙息”这个动作入手，可以分别找到收集条件、地面效果和瓶装物品。
 
-1. `net.minecraft.world.entity.EntityType.DRAGON_FIREBALL` 指向龙火球的实体类型。沿 `DragonFireball.onHit` 查看命中后创建的 `AreaEffectCloud`，以及云的所有者来自哪里。
-2. `net.minecraft.world.item.BottleItem.use` 在附近查找存活且所有者为 `EnderDragon` 的云。这里决定瓶子能否收集龙息。
-3. 收集成功后方法使用 `Items.DRAGON_BREATH` 生成结果。要改变地面效果、收集条件或瓶装物品，分别从上面对应的位置入手。
+1. 先读 `net.minecraft.world.item.BottleItem.use`。它将玩家的碰撞箱向各方向扩展两格，在这个范围内查找仍然存活、所有者为 `EnderDragon` 的效果云 `AreaEffectCloud`。
+2. 找到符合条件的云后，方法把第一朵云的半径减小半格，再用 `Items.DRAGON_BREATH` 创建收集到的物品。
+3. 沿 `net.minecraft.world.entity.EntityType.DRAGON_FIREBALL` 找到 `DragonFireball.onHit`。龙火球击中方块或发射者以外的实体时，服务端会创建效果云。若发射者是生物，它就是云的所有者。
 
-## 确认改动何时生效
+两朵云即使用了相同的粒子，只有末影龙拥有的云才能被玻璃瓶收集。
 
-| 变化 | 关键位置 | 验证方式 |
-| --- | --- | --- |
-| Java 定义、实体类型或注册流程 | `BuiltInRegistries`、`DeferredRegister`、`RegisterEvent` | 重启开发进程，检查启动日志，按行为补充游戏测试 |
-| 数据驱动的群系 | `RegistryDataLoader` 对 `Registries.BIOME` 的声明、`RegistryAccess` | 按世界加载流程重进测试世界，涉及生成结果时检查新生成区域 |
-| 配方和标签 | `ReloadableServerResources.listeners`、`RecipeManager` | 在有权限的开发世界执行 `/reload`，检查服务端日志及实际结果 |
-| 语言、纹理、模型 | 客户端 `assets/<命名空间>/` | 先让改动进入运行时资源路径，再用 F3 + T 重载 |
-| 数据生成代码 | `GatherDataEvent`、`DataGenerator` | 执行 `runData`，审阅输出，再构建和加载测试 |
+要调整收集范围，查 `BottleItem.use` 中的搜索区域。要调整效果云的持续时间，查 `DragonFireball.onHit` 中的 `setDuration(600)`。
 
-数据生成器在开发时写出文件。服务端或客户端在加载时读取文件。一个生成任务顺利结束，只能证明当次参与的生成器已执行。还要核对文件路径、依赖的注册 ID 和实际加载结果。参见 [资源与数据生成](https://docs.neoforged.net/docs/1.21.1/resources/)、[配方](https://docs.neoforged.net/docs/1.21.1/resources/server/recipes/)、[标签](https://docs.neoforged.net/docs/1.21.1/resources/server/tags/) 和 [客户端与服务端](https://docs.neoforged.net/docs/1.21.1/concepts/sides/)。
+## 改动何时生效
 
-## 可以跟读的测试
+先确认改动已经进入游戏实际读取的文件。由生成器写出的资源，先按[数据生成](Commands.md#数据生成)重新生成并核对。开发环境中可用 `.\gradlew.bat processResources` 更新构建目录中的资源。
 
-从本项目的 [CoreLoadingGameTest](../src/gameTest/java/io/github/hexlinepusher/newhorizons_core/gametest/CoreLoadingGameTest.java) 与 [GameTest 指南](https://docs.neoforged.net/docs/1.21.1/misc/gametest/) 开始。上游的 [ItemComponentTests](https://github.com/neoforged/NeoForge/blob/1.21.1/tests/src/main/java/net/neoforged/neoforge/debug/item/ItemComponentTests.java)、[HolderSetTests](https://github.com/neoforged/NeoForge/blob/1.21.1/tests/src/main/java/net/neoforged/neoforge/debug/registries/HolderSetTests.java) 和 [DataMapTests](https://github.com/neoforged/NeoForge/blob/1.21.1/tests/src/main/java/net/neoforged/neoforge/debug/data/DataMapTests.java) 分别展示物品组件、注册项集合和数据映射的测试。它们还使用 NeoForge 自己的测试框架，阅读时重点看准备条件和断言。
+- Java 定义和注册流程在启动时生效。重新编译并启动相应的开发进程。
+- [配方](https://docs.neoforged.net/docs/1.21.1/resources/server/recipes/)和[标签](https://docs.neoforged.net/docs/1.21.1/resources/server/tags/)由服务端加载。在有权限的测试世界中执行 `/reload`，查看服务端日志并验证实际行为。
+- 语言、纹理和模型由客户端加载。按 `F3 + T` 重新加载资源。
+- 群系等动态注册表随世界加载。以 `RegistryDataLoader` 中的 `Registries.BIOME` 为例，重启服务端或重新打开单人世界后核对。验证地形生成时，查看新生成的区块。

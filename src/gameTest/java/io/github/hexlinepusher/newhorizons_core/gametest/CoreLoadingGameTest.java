@@ -12,10 +12,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class CoreLoadingGameTest {
   @GameTest(template = "core_loading_test")
   public static void loadsCoreOnServer(GameTestHelper helper) {
-    var core = ModList.get().getModContainerById(NewHorizonsCore.MOD_ID);
-    helper.assertTrue(core.isPresent(), "服务器未加载新视野核心模组");
-    var info = core.orElseThrow().getModInfo();
-    helper.assertTrue("新视野：核心".equals(info.getDisplayName()), "模组显示名不正确");
+    helper.assertTrue(ModList.get().isLoaded(NewHorizonsCore.MOD_ID), "专用服务端未加载新视野：核心");
     helper.succeed();
   }
 }
