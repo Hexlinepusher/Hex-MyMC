@@ -46,7 +46,8 @@ try {
       elseif ($view.conclusion -ne 'success') { '失败' }
       elseif ($unverified.Count) { '步骤待复核' }
       else { '通过' }
-    $result.runs += [ordered]@{ id = $id; attempt = $attempt; link = "$($view.url)/attempts/$attempt"; status = $outcome; unverified = $unverified; steps = $steps }
+    $runUrl = $view.url.TrimEnd('/') -creplace '/attempts/\d+$',''
+    $result.runs += [ordered]@{ id = $id; attempt = $attempt; link = "$runUrl/attempts/$attempt"; status = $outcome; unverified = $unverified; steps = $steps }
   }
   if ($result.runs.Count) { $result.status = $result.runs[0].status }
 } catch {

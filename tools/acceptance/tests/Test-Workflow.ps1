@@ -25,6 +25,7 @@ function gh {
     jobs=@(@{ steps=$steps }); url='https://example.invalid/runs/123'
   }
   switch ($sample) {
+    'attemptUrl' { $view.url += '/attempts/2' }
     'failed' { $view.conclusion='failure' }
     'running' { $view.status='in_progress' }
     'missing' { $view.jobs[0].steps=@($steps[1],$steps[2]) }
@@ -35,13 +36,16 @@ function gh {
 }
 
 $cases = [ordered]@{
-  ok='通过'; skeleton='未找到'; empty='未找到'; unavailable='查询受阻'; changed='查询受阻'
+  ok='通过'; attemptUrl='通过'; skeleton='未找到'; empty='未找到'; unavailable='查询受阻'; changed='查询受阻'
   failed='失败'; running='运行中'; missing='步骤待复核'; skipped='步骤待复核'
 }
 foreach ($sample in $cases.Keys) {
   $result = & "$PSScriptRoot/../Get-ModWorkflow.ps1" | ConvertFrom-Json
   if ($result.status -cne $cases[$sample]) { throw "工作流样例 $sample 不符 $($result | ConvertTo-Json -Depth 6)" }
-  if ($sample -eq 'ok' -and ($result.runs[0].attempt -ne '2' -or $result.runs[0].link -notlike '*/attempts/2')) { throw '重试轮次不符' }
+  if ($sample -in 'ok','attemptUrl' -and ($result.runs[0].attempt -ne '2' -or
+      $result.runs[0].link -cne 'https://example.invalid/runs/123/attempts/2')) {
+    throw "重试轮次或链接不符 $($result.runs[0].link)"
+  }
   if ($sample -eq 'skeleton' -and $result.excluded.Count -ne 1) { throw '未记录排除原因' }
   if ($sample -eq 'skipped' -and $result.runs[0].unverified[0] -cne $steps[1].name) { throw '未定位跳过的步骤' }
 }

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GitHub Actions 的验收链接兼容已含重试轮次的地址，直接打开对应的那一轮。
 - 验收快照按目录取 Git 差异，核对被忽略的构建输入，支持大量资源及名为 `logs` 等的资源目录。
 - 配方反查按注册表区分标签及流体用量，分别列出归档引用、运行时覆盖和唯一登记数。
 - 复核旧包时单独保存本轮验收脚本，检查证据引用，并按联机阶段核对日志与截图。
